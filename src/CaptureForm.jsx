@@ -2,13 +2,11 @@ import { useId, useState } from 'react'
 
 export const CTA = 'Get my first assessment pack free'
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-const { VITE_SUPABASE_URL: url, VITE_SUPABASE_KEY: key } = import.meta.env
 
 async function saveLead(lead) {
-  if (!url || !key) throw new Error('VITE_SUPABASE_URL and VITE_SUPABASE_KEY are not set')
-  const res = await fetch(`${url}/rest/v1/leads`, {
+  const res = await fetch('/api/leads', {
     method: 'POST',
-    headers: { apikey: key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(lead),
   })
   if (!res.ok) throw new Error(`Lead not saved: ${res.status}`)

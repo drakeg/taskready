@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { Ban, CalendarX2, Clock, FilePen, Files, FileSearch, Handshake, ListChecks, MessagesSquare, Plus, SlidersHorizontal, X } from 'lucide-react'
-import CaptureForm, { CTA } from './CaptureForm.jsx'
+import { useEffect, useState } from 'react'
+import { Ban, CalendarX2, Clock, FilePen, Files, FileSearch, Handshake, ListChecks, MessagesSquare, Plus, SlidersHorizontal } from 'lucide-react'
+import StartForm, { CTA } from './StartForm.jsx'
+import { api } from './api.js'
 import HeroVisual from './HeroVisual.jsx'
 
 const icon = { size: 24, strokeWidth: 1.5, 'aria-hidden': true }
@@ -24,31 +25,22 @@ const benefits = [
   [Handshake, 'Candidates respect it', 'A realistic task, an honest AI policy, and a hard time limit beats a gotcha test every time.'],
   [FilePen, 'Edit everything', "The generated pack is a starting point you control. Change the task, tighten the rubric, send when it's yours."],
 ]
-const tiers = [
-  {
-    name: 'Single Role', price: '$49', unit: 'one-time', recommended: true,
-    items: ['One complete assessment pack: task, AI-use policy, rubric, walkthrough script', 'Unlimited edits and regenerations for that role', 'Export as PDF or Markdown', 'Email support'],
-    best: 'hiring for one role right now.', button: 'Reserve my Single Role spot',
-  },
-  {
-    name: 'Hiring Team', price: '$199', unit: '/month',
-    items: ['Up to 10 assessment packs per month', 'Saved role library and assessment history', 'Everything editable and exportable', 'Priority support'],
-    best: 'teams that hire every quarter and want their rubrics saved.', button: 'Reserve my Team spot',
-  },
-]
+// Set at build time: true when STRIPE_SECRET_KEY exists, so the page never quotes a price it can't charge.
+const PAID = __PAID__
+const included = ['One complete assessment pack: task, AI-use policy, rubric, walkthrough script', 'Edit every section in your browser', 'Export as PDF or Markdown', 'A read-only link for your interview panel']
 const faqs = [
-  ['Is TaskReady available yet?', "Not yet — it's in early access. Sign up and you'll be a founding user: you get in before public launch and your first assessment pack ($49 value) is free. We're building with our first users, which means your role family shapes the templates."],
+  ['Do I need an account?', "No. Paste a job description and your pack is ready in about a minute. Your packs are saved to this browser, and each one has its own link. Export a pack if you want to edit it on another device."],
   ["Can't I just prompt ChatGPT for this?", "ChatGPT will write you a task. It won't give you calibrated rubric anchors, a consistent walkthrough script, or anything your panel can score against next quarter. The rubric is the product — it's the part a saved prompt always skips, and the part you'd otherwise re-argue in every debrief."],
   ['How do I know an AI-generated assessment is valid?', "Every pack maps the competencies in your job description to observable evidence — things a candidate must show, not claim. It's built on the pattern practitioners have converged on: permit AI, score judgment, require an explanation round. And you review and edit every pack before a candidate sees it."],
   ['What roles does it work for?', "Engineering, product, design, marketing, data, and ops — any role where a candidate can produce real work and explain their decisions. If the walkthrough questions wouldn't make sense for your role, don't buy the pack."],
   ["Isn't letting candidates use AI just giving up?", "It's how they'll work on the job. Pretending otherwise tests rule-following, not ability. TaskReady tests what matters now: can they direct the tools, catch the mistakes, and defend the trade-offs?"],
-  ['Why pay $49 when free generators exist?', '$49 is less than one hour of recruiter time, and a mis-hire costs months. Free tools generate a task and stop. The anchored rubric and walkthrough script — the parts that restore signal and end debrief arguments — are exactly what they leave out.'],
+  ...(PAID ? [['Why pay $49 when free generators exist?', '$49 is less than one hour of recruiter time, and a mis-hire costs months. Free tools generate a task and stop. The anchored rubric and walkthrough script — the parts that restore signal and end debrief arguments — are exactly what they leave out.']] : []),
 ]
 
 function Example() {
   return (
     <div className="example">
-      <p className="example-intro">Here's a real pack, generated from a real job description — unedited.</p>
+      <p className="example-intro">Here's an example pack, from job description to walkthrough.</p>
       <div className="panels">
         <figure>
           <figcaption>You paste this</figcaption>
@@ -75,30 +67,14 @@ function Example() {
           </div>
         </figure>
       </div>
-      <CaptureForm source="worked-example" />
+      <p className="center"><a className="btn btn-primary" href="#top">{CTA}</a></p>
     </div>
   )
 }
 
-function CaptureDialog({ capture, onClose }) {
-  const ref = useRef(null)
-  useEffect(() => { if (capture) ref.current.showModal() }, [capture])
-  return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="capture-title" onClick={(e) => e.target === ref.current && ref.current.close()}>
-      {capture && (
-        <div className="dialog-body">
-          <button className="dialog-close" aria-label="Close" onClick={() => ref.current.close()}><X {...icon} /></button>
-          <h3 id="capture-title">{capture.title}</h3>
-          <p>Founding users get early access and their first assessment pack free at launch. No card, no commitment — just your email.</p>
-          <CaptureForm source={capture.source} tier={capture.tier} />
-        </div>
-      )}
-    </dialog>
-  )
-}
-
 export default function App() {
-  const [capture, setCapture] = useState(null)
+  const [packs, setPacks] = useState([])
+  useEffect(() => { api('GET').then((r) => setPacks(r.packs)).catch(() => {}) }, [])
   return (
     <>
       <header>
@@ -109,7 +85,7 @@ export default function App() {
             <a href="#pricing">Pricing</a>
             <a href="#faq">FAQ</a>
           </div>
-          <button className="btn btn-primary" onClick={() => setCapture({ source: 'nav', title: 'Founding-user early access' })}>{CTA}</button>
+          <a className="btn btn-primary" href="#top">{CTA}</a>
         </nav>
       </header>
 
@@ -119,8 +95,9 @@ export default function App() {
             <div className="hero-copy">
               <h1>Let candidates use AI. Score how they think.</h1>
               <p className="lede">Paste a job description. Get an AI-permitted work sample, anchored rubric, and 15-minute walkthrough script — calibrated to the role.</p>
-              <CaptureForm source="hero" />
-              <p className="credibility"><strong>38.5%</strong> of 19,368 recent interviews were flagged for AI-assisted cheating. <strong>77%</strong> of employers who caught it are redesigning their assessments right now.</p>
+              <StartForm />
+              {packs.length > 0 && <p className="my-packs">Your packs: {packs.map((p) => <a key={p.id} href={`/pack/${p.id}`}>{p.title}</a>)}</p>}
+              <p className="credibility"><strong>38.5%</strong> of 19,368 interviews on Fabric's platform were flagged for AI-assisted cheating.</p>
             </div>
             <HeroVisual />
           </div>
@@ -158,19 +135,13 @@ export default function App() {
 
         <section id="pricing">
           <div className="wrap">
-            <h2>Pay per role. No platform required.</h2>
-            <div className="tiers">
-              {tiers.map((t) => (
-                <article className={`card tier${t.recommended ? ' recommended' : ''}`} key={t.name}>
-                  <div className="tier-head"><h3>{t.name}</h3>{t.recommended && <span className="badge">Recommended</span>}</div>
-                  <p className="price"><span>{t.price}</span> {t.unit}</p>
-                  <ul>{t.items.map((item) => <li key={item}>{item}</li>)}</ul>
-                  <p className="best">Best for: {t.best}</p>
-                  <button className={`btn ${t.recommended ? 'btn-primary' : 'btn-secondary'}`}
-                    onClick={() => setCapture({ source: 'pricing', tier: t.name, title: `${t.name} — ${t.price}${t.recommended ? ' ' : ''}${t.unit}` })}>{t.button}</button>
-                </article>
-              ))}
-            </div>
+            <h2>{PAID ? 'Pay per role. No platform required.' : 'Free right now. No platform required.'}</h2>
+            <article className="card tier recommended">
+              <div className="tier-head"><h3>Single Role</h3>{PAID && <span className="badge">First pack free</span>}</div>
+              <p className="price"><span>{PAID ? '$49' : '$0'}</span> {PAID ? 'one-time, per role' : 'per role'}</p>
+              <ul>{included.map((item) => <li key={item}>{item}</li>)}</ul>
+              <a className="btn btn-primary" href="#top">{CTA}</a>
+            </article>
           </div>
         </section>
 
@@ -187,13 +158,12 @@ export default function App() {
           <div className="wrap">
             <div className="card final">
               <h2>Stop grading AI slop. Start scoring judgment — with a task and rubric your whole panel agrees on.</h2>
-              <p>Founding users get early access and their first assessment pack free at launch. No card, no commitment — just your email.</p>
-              <CaptureForm source="final-cta" />
+              <p>Your first assessment pack is free. No card, no signup.</p>
+              <a className="btn btn-primary" href="#top">{CTA}</a>
             </div>
           </div>
         </section>
       </main>
-      <CaptureDialog capture={capture} onClose={() => setCapture(null)} />
     </>
   )
 }

@@ -1,0 +1,40 @@
+# docker compose up, then open http://localhost:8100
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports: ["${PORT:-8100}:8100"]
+    environment:
+      AI_BASE_URL: ${AI_BASE_URL:-http://ollama:11434/v1}
+      AI_MODEL: ${AI_MODEL:-qwen3.5:4b}
+      IP_DAILY_LIMIT: 1000
+      DAILY_LIMIT: 1000
+    volumes: ["packs:/data"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      model: { condition: service_completed_successfully }
+
+  ollama:
+    image: ollama/ollama
+    restart: unless-stopped
+    environment:
+      OLLAMA_CONTEXT_LENGTH: 12288
+      OLLAMA_NUM_PARALLEL: 1
+      OLLAMA_KEEP_ALIVE: 10m
+    volumes: ["models:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      retries: 40
+
+  # Downloads the model on first start, then exits.
+  model:
+    image: ollama/ollama
+    environment: { OLLAMA_HOST: "ollama:11434" }
+    entrypoint: ["ollama", "pull", "${AI_MODEL:-qwen3.5:4b}"]
+    depends_on:
+      ollama: { condition: service_healthy }
+
+volumes:
+  packs:
+  models:

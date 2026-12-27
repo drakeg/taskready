@@ -81,6 +81,7 @@ nav .btn { font: var(--small); font-weight: 600; }
 .start textarea, .edit { width: 100%; font: var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--muted); border-radius: var(--radius); padding: var(--s2) var(--s3); }
 .start textarea { padding: var(--s3); resize: vertical; }
 textarea::placeholder { color: var(--muted); opacity: 1; }
+.run { font-size: 14px; line-height: 1.6; padding: var(--s3); overflow-x: auto; }
 .form-error { font: var(--small); font-weight: 600; }
 .form-error:empty { display: none; }
 .note { font: var(--small); color: var(--muted); }

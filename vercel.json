@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "functions": { "api/packs.js": { "maxDuration": 120 } },
+  "functions": { "api/packs.js": { "maxDuration": 300 } },
   "rewrites": [{ "source": "/pack/:id", "destination": "/index.html" }],
   "headers": [{ "source": "/pack/:id", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }, { "key": "Referrer-Policy", "value": "no-referrer" }] }]
 }

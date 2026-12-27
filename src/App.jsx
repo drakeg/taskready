@@ -29,7 +29,7 @@ const benefits = [
 const PAID = __PAID__
 const included = ['One complete assessment pack: task, AI-use policy, rubric, walkthrough script', 'Edit every section in your browser', 'Export as PDF or Markdown', 'A read-only link for your interview panel']
 const faqs = [
-  ['Do I need an account?', "No. Paste a job description and your pack is ready in about a minute. Your packs are saved to this browser, and each one has its own link. Export a pack if you want to edit it on another device."],
+  ['Do I need an account?', "No. Paste a job description and TaskReady writes the pack. Your packs are saved to this browser, and each one has its own link. Export a pack if you want to edit it on another device."],
   ["Can't I just prompt ChatGPT for this?", "ChatGPT will write you a task. It won't give you calibrated rubric anchors, a consistent walkthrough script, or anything your panel can score against next quarter. The rubric is the product — it's the part a saved prompt always skips, and the part you'd otherwise re-argue in every debrief."],
   ['How do I know an AI-generated assessment is valid?', "Every pack maps the competencies in your job description to observable evidence — things a candidate must show, not claim. It's built on the pattern practitioners have converged on: permit AI, score judgment, require an explanation round. And you review and edit every pack before a candidate sees it."],
   ['What roles does it work for?', "Engineering, product, design, marketing, data, and ops — any role where a candidate can produce real work and explain their decisions. If the walkthrough questions wouldn't make sense for your role, don't buy the pack."],

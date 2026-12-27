@@ -4,6 +4,7 @@ import { api } from './api.js'
 import { toMarkdown } from './markdown.js'
 
 const id = location.pathname.split('/')[2]
+const LOCAL = !__HOSTED__
 const icon = { size: 20, strokeWidth: 1.5, 'aria-hidden': true }
 
 function Area({ label, value, onChange }) {
@@ -84,7 +85,13 @@ export default function PackPage() {
 
   async function generate() {
     setState('writing'); setError(''); setEditing(false)
-    try { setData(await api('POST', id, { action: 'generate' })); setState('ready') }
+    try {
+      let p = await api('POST', id, { action: 'generate' })
+      while (p.writing) { await new Promise((r) => setTimeout(r, 2000)); p = await api('GET', id) }
+      setData(p)
+      if (p.error || !p.content) throw Object.assign(new Error(p.error || "The pack didn't generate. Please try again."), { status: p.locked ? 402 : 0 })
+      setState('ready')
+    }
     catch (err) { setError(err.message); setState(err.status === 402 ? 'locked' : 'error') }
   }
   useEffect(() => {
@@ -92,7 +99,8 @@ export default function PackPage() {
     started.current = true
     api('GET', id).then((p) => {
       setData(p)
-      if (p.content) setState('ready')
+      if (p.writing && p.mine) generate()
+      else if (p.content) setState('ready')
       else if (!p.mine) { setError("This pack isn't ready yet."); setState('error') }
       else if (p.locked) setState('locked')
       else generate()
@@ -147,7 +155,7 @@ export default function PackPage() {
         {(state === 'loading' || state === 'writing') && (
           <div className="card message" role="status">
             <h2>{state === 'loading' ? 'Opening your pack' : 'Writing your pack'}</h2>
-            {state === 'writing' && <p>Mapping the role to a task, a rubric and three walkthrough questions. This usually takes under a minute, so keep this page open.</p>}
+            {state === 'writing' && <p>Mapping the role to a task, a rubric and three walkthrough questions. {LOCAL ? 'A model on your own computer can take a few minutes. You can close this page and come back to it.' : 'This usually takes under a minute, so keep this page open.'}</p>}
             <div className="progress" aria-hidden="true"><i /><i /><i /></div>
           </div>
         )}
@@ -185,7 +193,7 @@ export default function PackPage() {
           </div>
           <Document pack={data.content} editing={editing} set={change} />
           <p className="note pack-note">{mine
-            ? 'Review it before a candidate sees it. This page’s link shows the full pack, rubric included, so share it with your panel and send candidates the candidate version. Editing only works in this browser.'
+            ? 'Check the rubric’s figures against the table before you use this. Small models sometimes match a number to the wrong row. This page’s link shows the full pack, rubric included, so share it with your panel and send candidates the candidate version. Editing only works in this browser.'
             : 'You can read, copy and print this pack. Only the person who made it can edit it.'}</p>
         </>}
       </main>
